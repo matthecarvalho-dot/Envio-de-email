@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disparador de E-mails</title>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: #0f0f0f;
+      color: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background-color: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      border-top: 4px solid #ff6600;
+      border-radius: 10px;
+      padding: 32px;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 22px;
+      color: #ffffff;
+    }
+    label {
+      display: block;
+      margin-top: 16px;
+      margin-bottom: 6px;
+      font-size: 14px;
+      color: #cccccc;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      background-color: #121212;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #ff6600;
+    }
+    button {
+      margin-top: 24px;
+      width: 100%;
+      padding: 14px;
+      background-color: #ff6600;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #e65c00;
+    }
+    #status {
+      margin-top: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Disparador de E-mails</h1>
+
+    <label for="emails">E-mails dos clientes (separe por vírgula)</label>
+    <input type="text" id="emails" placeholder="cliente1@empresa.com, cliente2@gmail.com" required>
+
+    <label for="assunto">Assunto</label>
+    <input type="text" id="assunto" placeholder="Digite o assunto do e-mail" required>
+
+    <label for="mensagem">Texto / Prompt da Mensagem</label>
+    <textarea id="mensagem" rows="6" placeholder="Escreva a mensagem que será enviada aos clientes..." required></textarea>
+
+    <button id="btnEnviar" onclick="dispararEmails()">Disparar E-mails</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    // 1. Crie conta grátis em emailjs.com, conecte seu Gmail e cole suas 3 chaves abaixo:
+    const PUBLIC_KEY = "SUA_PUBLIC_KEY";
+    const SERVICE_ID = "SEU_SERVICE_ID";
+    const TEMPLATE_ID = "SEU_TEMPLATE_ID";
+
+    emailjs.init(PUBLIC_KEY);
+
+    async function dispararEmails() {
+      const rawEmails = document.getElementById("emails").value;
+      const assunto = document.getElementById("assunto").value.trim();
+      const mensagem = document.getElementById("mensagem").value.trim();
+      const statusDiv = document.getElementById("status");
+      const btn = document.getElementById("btnEnviar");
+
+      const lista = rawEmails
+        .replace(/;/g, ",")
+        .split(",")
+        .map(e => e.trim())
+        .filter(e => e.includes("@"));
+
+      if (lista.length === 0 || !assunto || !mensagem) {
+        statusDiv.innerHTML = "<span style='color:#ff4d4d;'>Preencha todos os campos corretamente.</span>";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = "Enviando...";
+      statusDiv.innerHTML = "";
+
+      for (const email of lista) {
+        try {
+          await emailjs.send(SERVICE_ID, TEMPLATE_ID, {
+            to_email: email,
+            subject: assunto,
+            message: mensagem
+          });
+          statusDiv.innerHTML += `<div style="color:#4caf50;">[SUCESSO] Enviado para ${email}</div>`;
+        } catch (err) {
+          statusDiv.innerHTML += `<div style="color:#ff4d4d;">[ERRO] Falha em ${email}: ${err.text || err}</div>`;
+        }
+      }
+
+      btn.disabled = false;
+      btn.innerText = "Disparar E-mails";
+    }
+  </script>
+</body>
+</html>
