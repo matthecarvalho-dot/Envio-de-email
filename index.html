@@ -15,6 +15,8 @@
       align-items: center;
       min-height: 100vh;
       margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
     }
     .container {
       background-color: #1a1a1a;
@@ -23,19 +25,53 @@
       border-radius: 10px;
       padding: 32px;
       width: 100%;
-      max-width: 540px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      max-width: 560px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
     }
     h1 {
-      margin-top: 0;
+      margin: 0;
       font-size: 22px;
       color: #ffffff;
     }
+    .btn-config {
+      background-color: #262626;
+      color: #ff6600;
+      border: 1px solid #3a3a3a;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      width: auto;
+      margin: 0;
+    }
+    .btn-config:hover {
+      background-color: #333333;
+    }
+    .config-box {
+      display: none;
+      background-color: #121212;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 14px;
+      margin-bottom: 10px;
+    }
+    .config-box h3 {
+      margin: 0 0 10px 0;
+      font-size: 14px;
+      color: #ff6600;
+    }
     label {
       display: block;
-      margin-top: 16px;
+      margin-top: 14px;
       margin-bottom: 6px;
-      font-size: 14px;
+      font-size: 13px;
       color: #cccccc;
     }
     input, textarea {
@@ -47,12 +83,27 @@
       color: #fff;
       font-size: 14px;
       box-sizing: border-box;
+      font-family: inherit;
+    }
+    .config-box input {
+      background-color: #1a1a1a;
+      padding: 9px;
+      font-size: 13px;
     }
     input:focus, textarea:focus {
       outline: none;
       border-color: #ff6600;
     }
-    button {
+    .btn-salvar-config {
+      margin-top: 12px;
+      padding: 10px;
+      font-size: 13px;
+      background-color: #333;
+    }
+    .btn-salvar-config:hover {
+      background-color: #444;
+    }
+    button.btn-disparar {
       margin-top: 24px;
       width: 100%;
       padding: 14px;
@@ -63,21 +114,55 @@
       font-size: 16px;
       font-weight: bold;
       cursor: pointer;
+      transition: background-color 0.2s;
     }
-    button:hover {
+    button.btn-disparar:hover {
       background-color: #e65c00;
     }
+    button.btn-disparar:disabled {
+      background-color: #663311;
+      cursor: not-allowed;
+    }
     #status {
-      margin-top: 16px;
+      margin-top: 18px;
       font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.6;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .status-badge {
+      font-size: 12px;
+      margin-top: 4px;
+      color: #888;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Disparador de E-mails</h1>
+    <div class="header">
+      <div>
+        <h1>Disparador de E-mails</h1>
+        <div id="contaStatus" class="status-badge">Conta não conectada</div>
+      </div>
+      <button type="button" class="btn-config" onclick="alternarConfig()">Conectar Conta</button>
+    </div>
 
+    <!-- Painel para conectar suas chaves do EmailJS -->
+    <div id="configBox" class="config-box">
+      <h3>Configuração da Conta (EmailJS)</h3>
+      <label for="publicKey">Public Key</label>
+      <input type="text" id="publicKey" placeholder="Ex: AbCdEfGhIjKlMnOp">
+
+      <label for="serviceId">Service ID</label>
+      <input type="text" id="serviceId" placeholder="Ex: service_xxxxxxx">
+
+      <label for="templateId">Template ID</label>
+      <input type="text" id="templateId" placeholder="Ex: template_xxxxxxx">
+
+      <button type="button" class="btn-disparar btn-salvar-config" onclick="salvarConfiguracoes()">Salvar Conexão</button>
+    </div>
+
+    <!-- Formulário de Disparo -->
     <label for="emails">E-mails dos clientes (separe por vírgula)</label>
     <input type="text" id="emails" placeholder="cliente1@empresa.com, cliente2@gmail.com" required>
 
@@ -87,23 +172,78 @@
     <label for="mensagem">Texto / Prompt da Mensagem</label>
     <textarea id="mensagem" rows="6" placeholder="Escreva a mensagem que será enviada aos clientes..." required></textarea>
 
-    <button id="btnEnviar" onclick="dispararEmails()">Disparar E-mails</button>
+    <button type="button" id="btnEnviar" class="btn-disparar" onclick="dispararEmails()">Disparar E-mails</button>
     <div id="status"></div>
   </div>
 
   <script>
-    // 1. Crie conta grátis em emailjs.com, conecte seu Gmail e cole suas 3 chaves abaixo:
-    const PUBLIC_KEY = "SUA_PUBLIC_KEY";
-    const SERVICE_ID = "SEU_SERVICE_ID";
-    const TEMPLATE_ID = "SEU_TEMPLATE_ID";
+    // Você também pode deixar suas chaves fixas aqui se preferir:
+    const CHAVES_PADRAO = {
+      publicKey: "",
+      serviceId: "",
+      templateId: ""
+    };
 
-    emailjs.init(PUBLIC_KEY);
+    function obterCredenciais() {
+      return {
+        publicKey: localStorage.getItem("emailjs_public_key") || CHAVES_PADRAO.publicKey,
+        serviceId: localStorage.getItem("emailjs_service_id") || CHAVES_PADRAO.serviceId,
+        templateId: localStorage.getItem("emailjs_template_id") || CHAVES_PADRAO.templateId
+      };
+    }
+
+    function atualizarStatusConta() {
+      const creds = obterCredenciais();
+      const badge = document.getElementById("contaStatus");
+
+      if (creds.publicKey && creds.serviceId && creds.templateId) {
+        emailjs.init(creds.publicKey);
+        badge.innerHTML = "<span style='color:#4caf50;'>● Conta conectada e pronta</span>";
+        document.getElementById("publicKey").value = creds.publicKey;
+        document.getElementById("serviceId").value = creds.serviceId;
+        document.getElementById("templateId").value = creds.templateId;
+      } else {
+        badge.innerHTML = "<span style='color:#ff9800;'>● Clique em 'Conectar Conta' para inserir suas chaves</span>";
+        document.getElementById("configBox").style.display = "block";
+      }
+    }
+
+    function alternarConfig() {
+      const box = document.getElementById("configBox");
+      box.style.display = box.style.display === "block" ? "none" : "block";
+    }
+
+    function salvarConfiguracoes() {
+      const pk = document.getElementById("publicKey").value.trim();
+      const sid = document.getElementById("serviceId").value.trim();
+      const tid = document.getElementById("templateId").value.trim();
+
+      if (!pk || !sid || !tid) {
+        alert("Preencha os 3 campos (Public Key, Service ID e Template ID).");
+        return;
+      }
+
+      localStorage.setItem("emailjs_public_key", pk);
+      localStorage.setItem("emailjs_service_id", sid);
+      localStorage.setItem("emailjs_template_id", tid);
+
+      atualizarStatusConta();
+      document.getElementById("configBox").style.display = "none";
+    }
 
     async function dispararEmails() {
+      const creds = obterCredenciais();
+      const statusDiv = document.getElementById("status");
+
+      if (!creds.publicKey || !creds.serviceId || !creds.templateId) {
+        statusDiv.innerHTML = "<span style='color:#ff4d4d;'>Conecte sua conta primeiro clicando em 'Conectar Conta' no topo.</span>";
+        document.getElementById("configBox").style.display = "block";
+        return;
+      }
+
       const rawEmails = document.getElementById("emails").value;
       const assunto = document.getElementById("assunto").value.trim();
       const mensagem = document.getElementById("mensagem").value.trim();
-      const statusDiv = document.getElementById("status");
       const btn = document.getElementById("btnEnviar");
 
       const lista = rawEmails
@@ -113,7 +253,7 @@
         .filter(e => e.includes("@"));
 
       if (lista.length === 0 || !assunto || !mensagem) {
-        statusDiv.innerHTML = "<span style='color:#ff4d4d;'>Preencha todos os campos corretamente.</span>";
+        statusDiv.innerHTML = "<span style='color:#ff4d4d;'>Preencha todos os campos corretamente antes de disparar.</span>";
         return;
       }
 
@@ -121,22 +261,28 @@
       btn.innerText = "Enviando...";
       statusDiv.innerHTML = "";
 
+      emailjs.init(creds.publicKey);
+
       for (const email of lista) {
         try {
-          await emailjs.send(SERVICE_ID, TEMPLATE_ID, {
+          await emailjs.send(creds.serviceId, creds.templateId, {
             to_email: email,
             subject: assunto,
             message: mensagem
           });
           statusDiv.innerHTML += `<div style="color:#4caf50;">[SUCESSO] Enviado para ${email}</div>`;
         } catch (err) {
-          statusDiv.innerHTML += `<div style="color:#ff4d4d;">[ERRO] Falha em ${email}: ${err.text || err}</div>`;
+          const detalhe = err.text || JSON.stringify(err);
+          statusDiv.innerHTML += `<div style="color:#ff4d4d;">[ERRO] Falha em ${email}: ${detalhe}</div>`;
         }
       }
 
       btn.disabled = false;
       btn.innerText = "Disparar E-mails";
     }
+
+    // Inicializa ao carregar a página
+    atualizarStatusConta();
   </script>
 </body>
 </html>
