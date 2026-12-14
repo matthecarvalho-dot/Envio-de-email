@@ -1,0 +1,59 @@
+name: Disparador Manual de E-mails
+
+on:
+  workflow_dispatch:
+    inputs:
+      nome:
+        description: 'Nome do Cliente'
+        required: true
+        type: string
+      email:
+        description: 'E-mail do Destinatário'
+        required: true
+        type: string
+      empresa:
+        description: 'Nome da Empresa'
+        required: false
+        type: string
+      cnpj:
+        description: 'CNPJ / CPF'
+        required: false
+        type: string
+      telefone:
+        description: 'Telefone / WhatsApp'
+        required: false
+        type: string
+      servico:
+        description: 'Serviço / Assunto'
+        required: true
+        type: string
+      mensagem_extra:
+        description: 'Observação ou Detalhes (Opcional)'
+        required: false
+        type: string
+
+jobs:
+  disparar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Enviar e-mail
+        env:
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          CLIENTE_NOME: ${{ inputs.nome }}
+          CLIENTE_EMAIL: ${{ inputs.email }}
+          CLIENTE_EMPRESA: ${{ inputs.empresa }}
+          CLIENTE_CNPJ: ${{ inputs.cnpj }}
+          CLIENTE_TELEFONE: ${{ inputs.telefone }}
+          CLIENTE_SERVICO: ${{ inputs.servico }}
+          CLIENTE_MENSAGEM: ${{ inputs.mensagem_extra }}
+        run: python enviar.py
